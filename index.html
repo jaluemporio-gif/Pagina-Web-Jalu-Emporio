@@ -164,7 +164,7 @@
 
       let storeUid = new URLSearchParams(window.location.search).get('tienda') || '';
       let storeName = 'Jalu Emporio';
-      let whatsappNumber = '56974087262';
+      let whatsappNumber = '56954362256';
       let products = [
         { id: 'demo1', name: 'Cargador Rápido USB-C', category: 'Accesorios', price: 6000, stock: 15, wholesaleMin: 3, wholesaleMax: 7, wholesalePrice: 4500, wholesaleMin2: 10, wholesalePrice2: 3000, variants: [] },
         { id: 'demo2', name: 'Luz Solar Diseño Jardín', category: 'Iluminación', price: 4990, stock: 8, wholesaleMin: 0, wholesaleMax: 0, wholesalePrice: 0, wholesaleMin2: 0, wholesalePrice2: 0, variants: [] }
@@ -479,7 +479,7 @@
               if (doc.exists) {
                 const data = doc.data();
                 storeName = data.storeName || 'Jalu Emporio';
-                whatsappNumber = data.whatsapp || '56974087262';
+                whatsappNumber = (data.whatsapp && data.whatsapp !== '56974087262') ? data.whatsapp : '56954362256';
                 products = Array.isArray(data.products) ? data.products : [];
                 isDemo = false;
                 renderCatalog();
@@ -511,7 +511,7 @@
       });
       document.getElementById('ask-custom-wa').addEventListener('click', () => {
         const msg = `Hola *${storeName}*, busco un modelo a pedido (lentes / perfumes / luces). ¿Me compartes el catálogo?`;
-        const waPhone = (whatsappNumber || '56974087262').replace(/\D/g, '');
+        const waPhone = (whatsappNumber || '56954362256').replace(/\D/g, '');
         window.open(`https://wa.me/${waPhone}?text=${encodeURIComponent(msg)}`, '_blank');
       });
       document.getElementById('shop-grid').addEventListener('click', e => {
