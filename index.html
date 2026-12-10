@@ -99,7 +99,7 @@
           <div class="space-y-1">
             <label for="delivery-method" class="block text-xs font-semibold text-slate-700">Forma de entrega</label>
             <select id="delivery-method" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500">
-              <option value="presencial">Entrega presencial (Rancagua / Pichidegua)</option>
+              <option value="presencial">Entrega presencial</option>
               <option value="region">Envío a región (paga el cliente)</option>
             </select>
           </div>
@@ -110,6 +110,13 @@
               <option value="Efectivo">Efectivo (Rancagua / Pichidegua)</option>
             </select>
           </div>
+        </div>
+        <div id="delivery-city-box" class="bg-slate-50 border border-slate-200 rounded-xl p-2.5 space-y-1">
+          <label for="delivery-city" class="block text-xs font-semibold text-slate-700">¿En qué comuna es la entrega presencial?</label>
+          <select id="delivery-city" class="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500">
+            <option value="Rancagua">Rancagua</option>
+            <option value="Pichidegua">Pichidegua</option>
+          </select>
         </div>
         <p id="delivery-hint" class="text-[11px] text-slate-500"></p>
 
@@ -345,16 +352,19 @@
             hint: 'Envío a región por pagar. Solo disponible pago por Transferencia.'
           };
         }
+        const city = document.getElementById('delivery-city').value || 'Rancagua';
         return {
-          method: 'presencial',
-          label: 'Entrega presencial en Rancagua o Pichidegua (mediante coordinación)',
+          method: 'presencial_' + city.toLowerCase(),
+          label: `Entrega presencial en ${city} (mediante coordinación)`,
           fee: 0,
-          hint: 'Entrega presencial en Rancagua o Pichidegua mediante coordinación por WhatsApp.'
+          hint: `Entrega presencial en ${city} mediante coordinación por WhatsApp.`
         };
       }
 
       function syncPaymentOptions() {
         const isRegion = document.getElementById('delivery-method').value === 'region';
+        const cityBox = document.getElementById('delivery-city-box');
+        if (cityBox) cityBox.classList.toggle('hidden', isRegion);
         const paySel = document.getElementById('payment-method');
         const cashOpt = paySel.querySelector('option[value="Efectivo"]');
         if (cashOpt) {
@@ -557,6 +567,7 @@
         }
       });
       document.getElementById('delivery-method').addEventListener('change', renderCart);
+      document.getElementById('delivery-city').addEventListener('change', renderCart);
       document.getElementById('send-wa-order-btn').addEventListener('click', sendWhatsAppOrder);
 
       initCatalog();
