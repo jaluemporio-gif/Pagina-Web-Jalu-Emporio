@@ -84,62 +84,82 @@
 
   <!-- Cart Drawer Modal -->
   <div id="cart-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
-    <div class="bg-white rounded-t-2xl sm:rounded-2xl max-w-md w-full p-5 shadow-xl space-y-4 max-h-[90vh] flex flex-col">
-      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+    <div class="bg-white rounded-t-2xl sm:rounded-2xl max-w-md w-full p-4 sm:p-5 shadow-xl max-h-[92vh] flex flex-col overflow-hidden">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3 shrink-0">
         <h3 class="font-bold text-slate-900 text-base flex items-center gap-2">
           <i data-lucide="shopping-bag" class="w-5 h-5 text-emerald-600"></i> Tu Pedido
         </h3>
         <button id="cart-close-btn" type="button" class="p-1 text-slate-400 hover:text-slate-700 rounded-lg"><i data-lucide="x" class="w-5 h-5"></i></button>
       </div>
 
-      <div id="cart-items" class="flex-1 overflow-y-auto space-y-2 min-h-[120px]"></div>
+      <div class="flex-1 overflow-y-auto min-h-0 py-3 space-y-3 pr-0.5">
+        <div id="cart-items" class="space-y-2"></div>
 
-      <div class="border-t border-slate-100 pt-3 space-y-3">
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-          <div class="space-y-1">
-            <label for="delivery-method" class="block text-xs font-semibold text-slate-700">Forma de entrega</label>
-            <select id="delivery-method" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500">
-              <option value="presencial">Entrega presencial</option>
-              <option value="region">Envío a región (paga el cliente)</option>
+        <div class="border-t border-slate-100 pt-3 space-y-3">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div class="space-y-1">
+              <label for="delivery-method" class="block text-xs font-semibold text-slate-700">Forma de entrega</label>
+              <select id="delivery-method" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                <option value="presencial">Entrega presencial</option>
+                <option value="region">Envío a región (paga el cliente)</option>
+              </select>
+            </div>
+            <div class="space-y-1">
+              <label for="payment-method" class="block text-xs font-semibold text-slate-700">Forma de pago</label>
+              <select id="payment-method" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                <option value="Transferencia">Transferencia</option>
+                <option value="Efectivo">Efectivo (Rancagua / Pichidegua)</option>
+              </select>
+            </div>
+          </div>
+          <div id="delivery-city-box" class="bg-slate-50 border border-slate-200 rounded-xl p-2.5 space-y-1">
+            <label for="delivery-city" class="block text-xs font-semibold text-slate-700">¿En qué comuna es la entrega presencial?</label>
+            <select id="delivery-city" class="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500">
+              <option value="Rancagua">Rancagua</option>
+              <option value="Pichidegua">Pichidegua</option>
             </select>
           </div>
-          <div class="space-y-1">
-            <label for="payment-method" class="block text-xs font-semibold text-slate-700">Forma de pago</label>
-            <select id="payment-method" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500">
-              <option value="Transferencia">Transferencia</option>
-              <option value="Efectivo">Efectivo (Rancagua / Pichidegua)</option>
-            </select>
+          <p id="delivery-hint" class="text-[11px] text-slate-500"></p>
+
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5 space-y-1.5">
+            <label for="amb-code-input" class="block text-xs font-semibold text-slate-700">¿Tienes código de embajador o descuento?</label>
+            <div class="flex gap-2">
+              <input id="amb-code-input" type="text" placeholder="Ej: CAMI10"
+                class="flex-1 px-3 py-1.5 text-xs uppercase font-semibold bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+              <button id="amb-apply-btn" type="button" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold transition">Aplicar</button>
+              <button id="amb-clear-btn" type="button" class="hidden px-2.5 py-1.5 rounded-lg bg-rose-50 text-rose-700 text-xs font-semibold">Quitar</button>
+            </div>
+            <p id="amb-status-msg" class="text-[11px] text-slate-500 hidden"></p>
           </div>
-        </div>
-        <div id="delivery-city-box" class="bg-slate-50 border border-slate-200 rounded-xl p-2.5 space-y-1">
-          <label for="delivery-city" class="block text-xs font-semibold text-slate-700">¿En qué comuna es la entrega presencial?</label>
-          <select id="delivery-city" class="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500">
-            <option value="Rancagua">Rancagua</option>
-            <option value="Pichidegua">Pichidegua</option>
-          </select>
-        </div>
-        <p id="delivery-hint" class="text-[11px] text-slate-500"></p>
 
-        <div class="flex justify-between text-base font-bold text-slate-900">
-          <span>Total estimado</span>
-          <span id="cart-total">$0</span>
-        </div>
-
-        <div class="space-y-2">
-          <input id="cust-name" type="text" placeholder="Tu nombre *"
-            class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500" />
-          <input id="cust-phone" type="tel" required placeholder="Tu número de celular *"
-            class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500" />
-          <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-2.5 text-xs text-emerald-900 space-y-1">
-            <p class="font-medium">Una vez finalizado tu pedido, hablar de inmediato a estos números para coordinar pago:</p>
-            <div class="flex flex-wrap gap-2 font-bold text-emerald-700">
-              <span>+569 5436 2256</span>
-              <span>·</span>
-              <span>+569 7408 7262</span>
+          <div class="space-y-2">
+            <input id="cust-name" type="text" placeholder="Tu nombre *"
+              class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            <input id="cust-phone" type="tel" required placeholder="Tu número de celular *"
+              class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-2.5 text-xs text-emerald-900 space-y-1">
+              <p class="font-medium">Una vez finalizado tu pedido, hablar de inmediato a estos números para coordinar pago:</p>
+              <div class="flex flex-wrap gap-2 font-bold text-emerald-700">
+                <span>+569 5436 2256</span>
+                <span>·</span>
+                <span>+569 7408 7262</span>
+              </div>
             </div>
           </div>
         </div>
+      </div>
 
+      <div class="border-t border-slate-100 pt-3 shrink-0 space-y-2.5 bg-white">
+        <div class="space-y-1">
+          <div id="cart-discount-row" class="hidden flex justify-between text-xs font-semibold text-emerald-700">
+            <span id="cart-discount-label">Descuento código</span>
+            <span id="cart-discount-val">-$0</span>
+          </div>
+          <div class="flex justify-between text-base font-bold text-slate-900">
+            <span>Total estimado</span>
+            <span id="cart-total">$0</span>
+          </div>
+        </div>
         <button id="send-wa-order-btn" type="button" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 text-white font-semibold text-sm flex items-center justify-center gap-2 transition">
           <i data-lucide="message-circle" class="w-4 h-4"></i> Enviar Pedido por WhatsApp
         </button>
@@ -179,6 +199,11 @@
       let isDemo = true;
       let cart = [];
       let visibleLimit = 20;
+      let ambassadors = [
+        { code: 'CAMI10', name: 'Camila', category: 'Perfumes 50 ml', discountType: 'tiered', discountValue: 0 },
+        { code: 'LUZ500', name: 'Matías', category: 'Luces Solares', discountType: 'amt', discountValue: 500 }
+      ];
+      let appliedAmbassador = null;
 
       function fmtMoney(n) {
         return '$' + Math.round(Number(n) || 0).toLocaleString('es-CL');
@@ -201,6 +226,31 @@
         if (p.wholesaleMin > 0 && p.wholesalePrice > 0) parts.push(`${p.wholesaleMax > 0 ? p.wholesaleMin + '-' + p.wholesaleMax : p.wholesaleMin + '+'}: ${fmtMoney(p.wholesalePrice)}`);
         if (p.wholesaleMin2 > 0 && p.wholesalePrice2 > 0) parts.push(`${p.wholesaleMin2}+: ${fmtMoney(p.wholesalePrice2)}`);
         return parts.join(' · ');
+      }
+
+      function getTieredDiscountPct(amount) {
+        if (amount >= 35000) return 10;
+        if (amount > 15000) return 7;
+        if (amount > 0) return 5;
+        return 0;
+      }
+
+      function calcAmbassadorDiscount(amb, normalSubtotal) {
+        if (!amb || normalSubtotal <= 0) return { pct: 0, amount: 0, hint: '' };
+        if (amb.discountType === 'tiered') {
+          const pct = getTieredDiscountPct(normalSubtotal);
+          const amount = Math.round(normalSubtotal * (pct / 100));
+          let hint = '';
+          if (pct === 5) hint = `5% aplicado · Te faltan ${fmtMoney(15001 - normalSubtotal)} para subir a 7%`;
+          else if (pct === 7) hint = `7% aplicado · Te faltan ${fmtMoney(35000 - normalSubtotal)} para subir a 10%`;
+          else hint = '10% máximo aplicado (compras desde $35.000)';
+          return { pct, amount, hint };
+        }
+        if (amb.discountType === 'amt') {
+          return { pct: 0, amount: Math.min(normalSubtotal, Number(amb.discountValue) || 0), hint: '' };
+        }
+        const pct = Number(amb.discountValue) || 0;
+        return { pct, amount: Math.round(normalSubtotal * (pct / 100)), hint: '' };
       }
 
       function getEffectivePrice(item) {
@@ -409,7 +459,34 @@
             </div>
           `;
         }).join('');
-        document.getElementById('cart-total').textContent = fmtMoney(total + deliv.fee);
+        let discountAmt = 0;
+        let discPct = 0;
+        let discHint = '';
+        if (appliedAmbassador) {
+          const normalSubtotal = cart.reduce((s, item) => {
+            const unitPrice = getEffectivePrice(item);
+            return unitPrice === item.basePrice ? s + unitPrice * item.qty : s;
+          }, 0);
+          const res = calcAmbassadorDiscount(appliedAmbassador, normalSubtotal);
+          discountAmt = res.amount;
+          discPct = res.pct;
+          discHint = res.hint;
+        }
+        const msgEl = document.getElementById('amb-status-msg');
+        if (appliedAmbassador && discHint) {
+          msgEl.textContent = `Código ${appliedAmbassador.code}: ${discHint}`;
+          msgEl.className = 'text-[11px] text-emerald-700 font-medium';
+          msgEl.classList.remove('hidden');
+        }
+        const discRow = document.getElementById('cart-discount-row');
+        if (appliedAmbassador && discountAmt > 0) {
+          discRow.classList.remove('hidden');
+          document.getElementById('cart-discount-label').textContent = `Descuento (${appliedAmbassador.code}${discPct ? ' · ' + discPct + '%' : ''})`;
+          document.getElementById('cart-discount-val').textContent = '-' + fmtMoney(discountAmt);
+        } else {
+          discRow.classList.add('hidden');
+        }
+        document.getElementById('cart-total').textContent = fmtMoney(Math.max(0, total + deliv.fee - discountAmt));
         document.getElementById('send-wa-order-btn').disabled = false;
       }
 
@@ -433,8 +510,16 @@
         const deliv = getDeliveryInfo();
         const payMethod = document.getElementById('payment-method').value;
         const subtotal = items.reduce((s, i) => s + i.price * i.qty, 0);
-        const total = subtotal;
-        const fullNote = `${deliv.label} · Pago: ${payMethod}`;
+        let discountAmt = 0;
+        if (appliedAmbassador) {
+          const normalSubtotal = cart.reduce((s, item) => {
+            const unitPrice = getEffectivePrice(item);
+            return unitPrice === item.basePrice ? s + unitPrice * item.qty : s;
+          }, 0);
+          discountAmt = calcAmbassadorDiscount(appliedAmbassador, normalSubtotal).amount;
+        }
+        const total = Math.max(0, subtotal - discountAmt);
+        const fullNote = `${deliv.label} · Pago: ${payMethod}${appliedAmbassador ? ` · Código: ${appliedAmbassador.code}` : ''}`;
 
         if (db && storeUid) {
           try {
@@ -448,6 +533,8 @@
               paymentMethod: payMethod,
               deliveryFee: 0,
               note: fullNote,
+              ambassadorCode: appliedAmbassador ? appliedAmbassador.code : '',
+              discountAmount: discountAmt,
               total,
               items
             });
@@ -463,6 +550,7 @@
           '--------------------------',
           ...items.map(i => `• ${i.qty}x ${i.name} (${fmtMoney(i.price * i.qty)})`),
           '--------------------------',
+          ...(appliedAmbassador && discountAmt > 0 ? [`Código *${appliedAmbassador.code}*: -${fmtMoney(discountAmt)}`] : []),
           `*TOTAL: ${fmtMoney(total)}*`,
           ...(deliv.method === 'region' ? ['*(Envío a región por pagar por el cliente)*'] : [])
         ];
@@ -491,6 +579,7 @@
                 storeName = data.storeName || 'Jalu Emporio';
                 whatsappNumber = (data.whatsapp && data.whatsapp !== '56974087262') ? data.whatsapp : '56954362256';
                 products = Array.isArray(data.products) ? data.products : [];
+                if (Array.isArray(data.ambassadors)) ambassadors = data.ambassadors;
                 isDemo = false;
                 renderCatalog();
               }
@@ -568,6 +657,37 @@
       });
       document.getElementById('delivery-method').addEventListener('change', renderCart);
       document.getElementById('delivery-city').addEventListener('change', renderCart);
+      document.getElementById('amb-apply-btn').addEventListener('click', () => {
+        const code = document.getElementById('amb-code-input').value.trim().toUpperCase();
+        const msgEl = document.getElementById('amb-status-msg');
+        const clrBtn = document.getElementById('amb-clear-btn');
+        const found = ambassadors.find(a => String(a.code || '').toUpperCase() === code);
+        if (!found) {
+          appliedAmbassador = null;
+          msgEl.textContent = 'Código no válido o inactivo.';
+          msgEl.className = 'text-[11px] text-rose-600 font-medium';
+          msgEl.classList.remove('hidden');
+          clrBtn.classList.add('hidden');
+          renderCart();
+          return;
+        }
+        appliedAmbassador = found;
+        const label = found.discountType === 'tiered'
+          ? 'escala 5% (hasta $15.000) · 7% ($16.000-$34.999) · 10% (desde $35.000)'
+          : (found.discountType === 'amt' ? `${fmtMoney(found.discountValue)} de descuento` : `${found.discountValue}% de descuento`);
+        msgEl.textContent = `Código ${found.code} aplicado (${label} en precio normal).`;
+        msgEl.className = 'text-[11px] text-emerald-700 font-medium';
+        msgEl.classList.remove('hidden');
+        clrBtn.classList.remove('hidden');
+        renderCart();
+      });
+      document.getElementById('amb-clear-btn').addEventListener('click', () => {
+        appliedAmbassador = null;
+        document.getElementById('amb-code-input').value = '';
+        document.getElementById('amb-status-msg').classList.add('hidden');
+        document.getElementById('amb-clear-btn').classList.add('hidden');
+        renderCart();
+      });
       document.getElementById('send-wa-order-btn').addEventListener('click', sendWhatsAppOrder);
 
       initCatalog();
