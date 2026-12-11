@@ -253,12 +253,26 @@
         return { pct, amount: Math.round(normalSubtotal * (pct / 100)), hint: '' };
       }
 
+      function getAmbProductLabel(amb) {
+        const names = Array.isArray(amb?.productNames) && amb.productNames.length
+          ? amb.productNames
+          : (amb?.productName ? [amb.productName] : []);
+        if (!names.length) return 'productos seleccionados';
+        if (names.length <= 2) return names.join(', ');
+        return `${names.slice(0, 2).join(', ')} y ${names.length - 2} más`;
+      }
+
       function getEligibleNormalSubtotal(amb) {
         const scope = (amb && amb.scope) ? amb.scope : 'ALL';
+        const targetIds = scope === '__PRODUCT__'
+          ? (Array.isArray(amb.productIds) && amb.productIds.length ? amb.productIds : (amb.productId ? [amb.productId] : []))
+          : [];
         return cart.reduce((s, item) => {
           const unitPrice = getEffectivePrice(item);
           if (unitPrice !== item.basePrice) return s;
-          if (scope !== 'ALL') {
+          if (scope === '__PRODUCT__') {
+            if (!targetIds.includes(item.productId)) return s;
+          } else if (scope !== 'ALL') {
             const p = products.find(x => x.id === item.productId);
             const cat = (p && p.category) ? p.category : 'General';
             if (cat !== scope) return s;
@@ -484,11 +498,15 @@
           discHint = res.hint;
           const msgEl = document.getElementById('amb-status-msg');
           if (normalSubtotal <= 0 && appliedAmbassador.scope && appliedAmbassador.scope !== 'ALL') {
-            msgEl.textContent = `El código ${appliedAmbassador.code} aplica solo a la categoría "${appliedAmbassador.scope}" (en precio normal).`;
+            msgEl.textContent = appliedAmbassador.scope === '__PRODUCT__'
+              ? `El código ${appliedAmbassador.code} aplica solo a: ${getAmbProductLabel(appliedAmbassador)} (en precio normal).`
+              : `El código ${appliedAmbassador.code} aplica solo a la categoría "${appliedAmbassador.scope}" (en precio normal).`;
             msgEl.className = 'text-[11px] text-amber-700 font-medium';
             msgEl.classList.remove('hidden');
           } else if (discHint) {
-            const scopeNote = appliedAmbassador.scope && appliedAmbassador.scope !== 'ALL' ? ` (categoría ${appliedAmbassador.scope})` : '';
+            const scopeNote = appliedAmbassador.scope === '__PRODUCT__'
+              ? ` (${getAmbProductLabel(appliedAmbassador)})`
+              : (appliedAmbassador.scope && appliedAmbassador.scope !== 'ALL' ? ` (categoría ${appliedAmbassador.scope})` : '');
             msgEl.textContent = `Código ${appliedAmbassador.code}${scopeNote}: ${discHint}`;
             msgEl.className = 'text-[11px] text-emerald-700 font-medium';
             msgEl.classList.remove('hidden');
@@ -688,7 +706,7 @@
         const label = found.discountType === 'tiered'
           ? 'escala 5% (hasta $15.000) · 7% ($16.000-$34.999) · 10% (desde $35.000)'
           : (found.discountType === 'amt' ? `${fmtMoney(found.discountValue)} de descuento` : `${found.discountValue}% de descuento`);
-        const scopeText = found.scope && found.scope !== 'ALL' ? `en categoría ${found.scope}` : 'en catálogo completo';
+        const scopeText = found.scope === '__PRODUCT__' ? `en ${getAmbProductLabel(found)}` : (found.scope && found.scope !== 'ALL' ? `en categoría ${found.scope}` : 'en catálogo completo');
         msgEl.textContent = `Código ${found.code} aplicado (${label} · ${scopeText}).`;
         msgEl.className = 'text-[11px] text-emerald-700 font-medium';
         msgEl.classList.remove('hidden');
