@@ -200,8 +200,8 @@
       let cart = [];
       let visibleLimit = 20;
       let ambassadors = [
-        { code: 'CAMI10', name: 'Camila', category: 'Perfumes 50 ml', discountType: 'tiered', discountValue: 0 },
-        { code: 'LUZ500', name: 'Matías', category: 'Luces Solares', discountType: 'amt', discountValue: 500 }
+        { code: 'CAMI10', name: 'Camila', scope: 'ALL', category: 'Perfumes 50 ml', discountType: 'tiered', discountValue: 0 },
+        { code: 'LUZ500', name: 'Matías', scope: 'Iluminación', category: 'Luces Solares', discountType: 'amt', discountValue: 500 }
       ];
       let appliedAmbassador = null;
 
@@ -251,6 +251,20 @@
         }
         const pct = Number(amb.discountValue) || 0;
         return { pct, amount: Math.round(normalSubtotal * (pct / 100)), hint: '' };
+      }
+
+      function getEligibleNormalSubtotal(amb) {
+        const scope = (amb && amb.scope) ? amb.scope : 'ALL';
+        return cart.reduce((s, item) => {
+          const unitPrice = getEffectivePrice(item);
+          if (unitPrice !== item.basePrice) return s;
+          if (scope !== 'ALL') {
+            const p = products.find(x => x.id === item.productId);
+            const cat = (p && p.category) ? p.category : 'General';
+            if (cat !== scope) return s;
+          }
+          return s + unitPrice * item.qty;
+        }, 0);
       }
 
       function getEffectivePrice(item) {
@@ -463,20 +477,22 @@
         let discPct = 0;
         let discHint = '';
         if (appliedAmbassador) {
-          const normalSubtotal = cart.reduce((s, item) => {
-            const unitPrice = getEffectivePrice(item);
-            return unitPrice === item.basePrice ? s + unitPrice * item.qty : s;
-          }, 0);
+          const normalSubtotal = getEligibleNormalSubtotal(appliedAmbassador);
           const res = calcAmbassadorDiscount(appliedAmbassador, normalSubtotal);
           discountAmt = res.amount;
           discPct = res.pct;
           discHint = res.hint;
-        }
-        const msgEl = document.getElementById('amb-status-msg');
-        if (appliedAmbassador && discHint) {
-          msgEl.textContent = `Código ${appliedAmbassador.code}: ${discHint}`;
-          msgEl.className = 'text-[11px] text-emerald-700 font-medium';
-          msgEl.classList.remove('hidden');
+          const msgEl = document.getElementById('amb-status-msg');
+          if (normalSubtotal <= 0 && appliedAmbassador.scope && appliedAmbassador.scope !== 'ALL') {
+            msgEl.textContent = `El código ${appliedAmbassador.code} aplica solo a la categoría "${appliedAmbassador.scope}" (en precio normal).`;
+            msgEl.className = 'text-[11px] text-amber-700 font-medium';
+            msgEl.classList.remove('hidden');
+          } else if (discHint) {
+            const scopeNote = appliedAmbassador.scope && appliedAmbassador.scope !== 'ALL' ? ` (categoría ${appliedAmbassador.scope})` : '';
+            msgEl.textContent = `Código ${appliedAmbassador.code}${scopeNote}: ${discHint}`;
+            msgEl.className = 'text-[11px] text-emerald-700 font-medium';
+            msgEl.classList.remove('hidden');
+          }
         }
         const discRow = document.getElementById('cart-discount-row');
         if (appliedAmbassador && discountAmt > 0) {
@@ -512,10 +528,7 @@
         const subtotal = items.reduce((s, i) => s + i.price * i.qty, 0);
         let discountAmt = 0;
         if (appliedAmbassador) {
-          const normalSubtotal = cart.reduce((s, item) => {
-            const unitPrice = getEffectivePrice(item);
-            return unitPrice === item.basePrice ? s + unitPrice * item.qty : s;
-          }, 0);
+          const normalSubtotal = getEligibleNormalSubtotal(appliedAmbassador);
           discountAmt = calcAmbassadorDiscount(appliedAmbassador, normalSubtotal).amount;
         }
         const total = Math.max(0, subtotal - discountAmt);
@@ -675,7 +688,8 @@
         const label = found.discountType === 'tiered'
           ? 'escala 5% (hasta $15.000) · 7% ($16.000-$34.999) · 10% (desde $35.000)'
           : (found.discountType === 'amt' ? `${fmtMoney(found.discountValue)} de descuento` : `${found.discountValue}% de descuento`);
-        msgEl.textContent = `Código ${found.code} aplicado (${label} en precio normal).`;
+        const scopeText = found.scope && found.scope !== 'ALL' ? `en categoría ${found.scope}` : 'en catálogo completo';
+        msgEl.textContent = `Código ${found.code} aplicado (${label} · ${scopeText}).`;
         msgEl.className = 'text-[11px] text-emerald-700 font-medium';
         msgEl.classList.remove('hidden');
         clrBtn.classList.remove('hidden');
