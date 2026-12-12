@@ -246,11 +246,20 @@
           else hint = '10% máximo aplicado (compras desde $35.000)';
           return { pct, amount, hint };
         }
+        const minAmt = Math.max(0, Number(amb.minAmount) || 0);
+        if (minAmt > 0 && normalSubtotal < minAmt) {
+          return {
+            pct: 0,
+            amount: 0,
+            missingMin: minAmt - normalSubtotal,
+            hint: `Compra mínima de ${fmtMoney(minAmt)} (te faltan ${fmtMoney(minAmt - normalSubtotal)} en productos elegibles)`
+          };
+        }
         if (amb.discountType === 'amt') {
-          return { pct: 0, amount: Math.min(normalSubtotal, Number(amb.discountValue) || 0), hint: '' };
+          return { pct: 0, amount: Math.min(normalSubtotal, Number(amb.discountValue) || 0), hint: '', missingMin: 0 };
         }
         const pct = Number(amb.discountValue) || 0;
-        return { pct, amount: Math.round(normalSubtotal * (pct / 100)), hint: '' };
+        return { pct, amount: Math.round(normalSubtotal * (pct / 100)), hint: '', missingMin: 0 };
       }
 
       function getAmbProductLabel(amb) {
@@ -497,17 +506,25 @@
           discPct = res.pct;
           discHint = res.hint;
           const msgEl = document.getElementById('amb-status-msg');
+          const scopeNote = appliedAmbassador.scope === '__PRODUCT__'
+            ? ` (${getAmbProductLabel(appliedAmbassador)})`
+            : (appliedAmbassador.scope && appliedAmbassador.scope !== 'ALL' ? ` (categoría ${appliedAmbassador.scope})` : '');
           if (normalSubtotal <= 0 && appliedAmbassador.scope && appliedAmbassador.scope !== 'ALL') {
             msgEl.textContent = appliedAmbassador.scope === '__PRODUCT__'
               ? `El código ${appliedAmbassador.code} aplica solo a: ${getAmbProductLabel(appliedAmbassador)} (en precio normal).`
               : `El código ${appliedAmbassador.code} aplica solo a la categoría "${appliedAmbassador.scope}" (en precio normal).`;
             msgEl.className = 'text-[11px] text-amber-700 font-medium';
             msgEl.classList.remove('hidden');
-          } else if (discHint) {
-            const scopeNote = appliedAmbassador.scope === '__PRODUCT__'
-              ? ` (${getAmbProductLabel(appliedAmbassador)})`
-              : (appliedAmbassador.scope && appliedAmbassador.scope !== 'ALL' ? ` (categoría ${appliedAmbassador.scope})` : '');
+          } else if (res.missingMin > 0) {
             msgEl.textContent = `Código ${appliedAmbassador.code}${scopeNote}: ${discHint}`;
+            msgEl.className = 'text-[11px] text-amber-700 font-medium';
+            msgEl.classList.remove('hidden');
+          } else if (discHint) {
+            msgEl.textContent = `Código ${appliedAmbassador.code}${scopeNote}: ${discHint}`;
+            msgEl.className = 'text-[11px] text-emerald-700 font-medium';
+            msgEl.classList.remove('hidden');
+          } else if (discountAmt > 0 && Number(appliedAmbassador.minAmount) > 0) {
+            msgEl.textContent = `Código ${appliedAmbassador.code}${scopeNote} activado (-${fmtMoney(discountAmt)}).`;
             msgEl.className = 'text-[11px] text-emerald-700 font-medium';
             msgEl.classList.remove('hidden');
           }
@@ -703,9 +720,10 @@
           return;
         }
         appliedAmbassador = found;
+        const minSuffix = (found.discountType !== 'tiered' && Number(found.minAmount) > 0) ? ` desde ${fmtMoney(found.minAmount)}` : '';
         const label = found.discountType === 'tiered'
           ? 'escala 5% (hasta $15.000) · 7% ($16.000-$34.999) · 10% (desde $35.000)'
-          : (found.discountType === 'amt' ? `${fmtMoney(found.discountValue)} de descuento` : `${found.discountValue}% de descuento`);
+          : (found.discountType === 'amt' ? `${fmtMoney(found.discountValue)} de descuento${minSuffix}` : `${found.discountValue}% de descuento${minSuffix}`);
         const scopeText = found.scope === '__PRODUCT__' ? `en ${getAmbProductLabel(found)}` : (found.scope && found.scope !== 'ALL' ? `en categoría ${found.scope}` : 'en catálogo completo');
         msgEl.textContent = `Código ${found.code} aplicado (${label} · ${scopeText}).`;
         msgEl.className = 'text-[11px] text-emerald-700 font-medium';
