@@ -354,6 +354,16 @@
                   </span>
                 </div>
                 <h3 class="font-semibold text-slate-900 text-sm leading-snug line-clamp-2">${escapeHtml(p.name)}</h3>
+                ${p.webDescription ? `
+                  <div class="mt-1.5">
+                    <button type="button" data-desc-toggle="${p.id}"
+                      class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-medium transition">
+                      <span>Descripción</span>
+                      <span data-desc-arrow="${p.id}" class="text-[9px] leading-none">▾</span>
+                    </button>
+                    <p id="prod-desc-${p.id}" class="hidden text-[11px] text-slate-600 leading-relaxed mt-1.5 p-2 rounded-lg bg-slate-50 border border-slate-100 whitespace-pre-line">${escapeHtml(p.webDescription)}</p>
+                  </div>
+                ` : ''}
                 ${hasVars ? `<span class="inline-block mt-1 text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-blue-50 text-blue-700">${p.variants.length} opciones</span>` : ''}
                 ${ws ? `<p class="text-[11px] text-emerald-700 font-medium mt-1">${ws}</p>` : ''}
               </div>
@@ -489,7 +499,8 @@
               </div>
               <div class="flex items-center gap-1.5 shrink-0">
                 <button data-c-dec="${item.key}" class="w-7 h-7 rounded-lg bg-white border border-slate-200 font-bold">-</button>
-                <span class="w-5 text-center font-semibold">${item.qty}</span>
+                <input data-c-qty="${item.key}" type="number" min="0" inputmode="numeric" value="${item.qty}" aria-label="Cantidad"
+                  class="w-11 h-7 px-1 text-center font-semibold bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500" />
                 <button data-c-inc="${item.key}" class="w-7 h-7 rounded-lg bg-white border border-slate-200 font-bold">+</button>
                 <button data-c-del="${item.key}" class="text-rose-600 font-bold px-1">×</button>
               </div>
@@ -662,6 +673,17 @@
         window.open(`https://wa.me/${waPhone}?text=${encodeURIComponent(msg)}`, '_blank');
       });
       document.getElementById('shop-grid').addEventListener('click', e => {
+        const descBtn = e.target.closest('[data-desc-toggle]');
+        if (descBtn) {
+          const id = descBtn.dataset.descToggle;
+          const descEl = document.getElementById(`prod-desc-${id}`);
+          const arrowEl = descBtn.querySelector(`[data-desc-arrow="${id}"]`);
+          if (descEl) {
+            const isHidden = descEl.classList.toggle('hidden');
+            if (arrowEl) arrowEl.textContent = isHidden ? '▾' : '▴';
+          }
+          return;
+        }
         const addBtn = e.target.closest('[data-shop-add]');
         if (addBtn) {
           addToCart(addBtn.dataset.shopAdd);
@@ -684,6 +706,32 @@
       });
       document.getElementById('open-cart-btn').addEventListener('click', () => document.getElementById('cart-modal').classList.remove('hidden'));
       document.getElementById('cart-close-btn').addEventListener('click', () => document.getElementById('cart-modal').classList.add('hidden'));
+      document.getElementById('cart-items').addEventListener('change', e => {
+        const qtyInp = e.target.closest('[data-c-qty]');
+        if (!qtyInp) return;
+        const key = qtyInp.dataset.cQty;
+        const it = cart.find(x => x.key === key);
+        if (!it) return;
+        const raw = Math.floor(Number(qtyInp.value));
+        if (!Number.isFinite(raw) || raw <= 0) {
+          cart = cart.filter(x => x.key !== key);
+          renderCart();
+          return;
+        }
+        const prod = products.find(p => String(p.id) === String(it.productId));
+        const maxStock = prod
+          ? (it.variantId && Array.isArray(prod.variants)
+              ? Number((prod.variants.find(v => String(v.id) === String(it.variantId)) || {}).stock) || 0
+              : getProductStock(prod))
+          : raw;
+        if (maxStock > 0 && raw > maxStock) {
+          it.qty = maxStock;
+          showToast(`Solo quedan ${maxStock} disponibles.`);
+        } else {
+          it.qty = raw;
+        }
+        renderCart();
+      });
       document.getElementById('cart-items').addEventListener('click', e => {
         const dec = e.target.closest('[data-c-dec]');
         const inc = e.target.closest('[data-c-inc]');
