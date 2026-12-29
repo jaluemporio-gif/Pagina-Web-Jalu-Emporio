@@ -369,7 +369,17 @@
               </div>
               <div class="space-y-1.5 pt-1">
                 <div class="flex items-center justify-between gap-2">
-                  <span class="text-base font-bold text-slate-900">${fmtMoney(p.price)}</span>
+                  ${(() => {
+                    if (hasVars) {
+                      const vPrices = p.variants.map(v => Number(v.price) || Number(p.price) || 0).filter(x => x > 0);
+                      const uniq = [...new Set(vPrices)];
+                      if (uniq.length !== 1) {
+                        return '<span class="text-sm font-bold text-blue-700">Variable</span>';
+                      }
+                      return `<span class="text-base font-bold text-slate-900">${fmtMoney(uniq[0])}</span>`;
+                    }
+                    return `<span class="text-base font-bold text-slate-900">${fmtMoney(p.price)}</span>`;
+                  })()}
                   <button data-shop-add="${p.id}"
                     class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition">
                     Agregar
