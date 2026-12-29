@@ -221,10 +221,28 @@
         el._t = setTimeout(() => el.classList.add('hidden'), 2600);
       }
 
+      function extractWholesaleTiers(obj) {
+        if (!obj) return [];
+        if (Array.isArray(obj.wholesaleTiers) && obj.wholesaleTiers.length > 0) {
+          return obj.wholesaleTiers
+            .map(t => ({ min: Math.max(0, Number(t.min) || 0), max: Math.max(0, Number(t.max) || 0), price: Math.max(0, Number(t.price) || 0) }))
+            .filter(t => t.min > 0 && t.price > 0)
+            .sort((a, b) => a.min - b.min);
+        }
+        const out = [];
+        if (Number(obj.wholesaleMin) > 0 && Number(obj.wholesalePrice) > 0) out.push({ min: Number(obj.wholesaleMin), max: Number(obj.wholesaleMax) || 0, price: Number(obj.wholesalePrice) });
+        if (Number(obj.wholesaleMin2) > 0 && Number(obj.wholesalePrice2) > 0) out.push({ min: Number(obj.wholesaleMin2), max: 0, price: Number(obj.wholesalePrice2) });
+        return out.sort((a, b) => a.min - b.min);
+      }
+
       function wholesaleSummary(p) {
         const parts = [];
-        if (p.wholesaleMin > 0 && p.wholesalePrice > 0) parts.push(`${p.wholesaleMax > 0 ? p.wholesaleMin + '-' + p.wholesaleMax : p.wholesaleMin + '+'}: ${fmtMoney(p.wholesalePrice)}`);
-        if (p.wholesaleMin2 > 0 && p.wholesalePrice2 > 0) parts.push(`${p.wholesaleMin2}+: ${fmtMoney(p.wholesalePrice2)}`);
+        const pq = Number(p.packQty) || 0;
+        const pp = Number(p.packPrice) || 0;
+        if (pq > 1 && pp > 0) parts.push(`Promo ${pq}x${fmtMoney(pp)}`);
+        extractWholesaleTiers(p).forEach(t => {
+          parts.push(`${t.max > 0 ? t.min + '-' + t.max : t.min + '+'}: ${fmtMoney(t.price)}`);
+        });
         return parts.join(' · ');
       }
 
@@ -290,10 +308,39 @@
         }, 0);
       }
 
+      function getItemPricing(item) {
+        const basePrice = Number(item.basePrice) || 0;
+        const qty = Math.max(0, Number(item.qty) || 0);
+        const pq = Number(item.packQty) || 0;
+        const pp = Number(item.packPrice) || 0;
+        if (pq > 1 && pp > 0 && qty >= pq) {
+          const packs = Math.floor(qty / pq);
+          const rem = qty % pq;
+          const lineTotal = packs * pp + rem * basePrice;
+          return {
+            unitPrice: qty > 0 ? Math.round(lineTotal / qty) : basePrice,
+            lineTotal,
+            isPack: true,
+            isPromo: true,
+            label: `${packs > 1 ? packs + '×' : ''}Pack ${pq}x${fmtMoney(pp)}`
+          };
+        }
+        const tiers = extractWholesaleTiers(item);
+        const matched = [...tiers].reverse().find(t => qty >= t.min && (t.max <= 0 || qty <= t.max));
+        if (matched) {
+          return {
+            unitPrice: matched.price,
+            lineTotal: matched.price * qty,
+            isPack: false,
+            isPromo: true,
+            label: matched.max > 0 ? `May. ${matched.min}-${matched.max}` : `May. ${matched.min}+`
+          };
+        }
+        return { unitPrice: basePrice, lineTotal: basePrice * qty, isPack: false, isPromo: false, label: '' };
+      }
+
       function getEffectivePrice(item) {
-        if (item.wholesaleMin2 > 0 && item.wholesalePrice2 > 0 && item.qty >= item.wholesaleMin2) return item.wholesalePrice2;
-        if (item.wholesaleMin > 0 && item.wholesalePrice > 0 && item.qty >= item.wholesaleMin && (item.wholesaleMax <= 0 || item.qty <= item.wholesaleMax)) return item.wholesalePrice;
-        return item.basePrice;
+        return getItemPricing(item).unitPrice;
       }
 
       function renderCatalog() {
@@ -430,6 +477,10 @@
         } else {
           const s1 = (v && v.wholesalePrice > 0) ? v : p;
           const s2 = (v && v.wholesalePrice2 > 0) ? v : p;
+          const vTiers = extractWholesaleTiers(v);
+          const tiers = vTiers.length > 0 ? vTiers : extractWholesaleTiers(p);
+          const packQty = Number((v && Number(v.packQty) > 1) ? v.packQty : p.packQty) || 0;
+          const packPrice = Number((v && Number(v.packPrice) > 0) ? v.packPrice : p.packPrice) || 0;
           cart.push({
             key,
             productId: p.id,
@@ -437,6 +488,9 @@
             name: v ? `${p.name} (${v.name})` : p.name,
             basePrice: v ? (Number(v.price) || p.price) : p.price,
             maxStock,
+            packQty,
+            packPrice,
+            wholesaleTiers: tiers,
             wholesaleMin: Number(s1.wholesaleMin) || 0,
             wholesaleMax: Number(s1.wholesaleMax) || 0,
             wholesalePrice: Number(s1.wholesalePrice) || 0,
@@ -499,13 +553,17 @@
         }
         let total = 0;
         list.innerHTML = cart.map(item => {
-          const unitPrice = getEffectivePrice(item);
-          total += unitPrice * item.qty;
+          const eff = getItemPricing(item);
+          total += eff.lineTotal;
+          const badgeCls = eff.isPack ? 'bg-purple-100 text-purple-700' : 'bg-emerald-100 text-emerald-700';
           return `
             <div class="flex items-center justify-between gap-2 bg-slate-50 p-2.5 rounded-xl border border-slate-100 text-xs">
               <div class="min-w-0 flex-1">
-                <p class="font-semibold text-slate-900 truncate">${escapeHtml(item.name)}</p>
-                <p class="text-slate-500">${fmtMoney(unitPrice)} c/u</p>
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <p class="font-semibold text-slate-900 truncate">${escapeHtml(item.name)}</p>
+                  ${eff.isPromo ? `<span class="px-1.5 py-0.5 rounded-sm ${badgeCls} text-[10px] font-semibold shrink-0">${eff.label}</span>` : ''}
+                </div>
+                <p class="text-slate-500">${eff.isPack ? `<strong class="text-purple-800">${fmtMoney(eff.lineTotal)}</strong> total` : `${fmtMoney(eff.unitPrice)} c/u · ${fmtMoney(eff.lineTotal)}`}${eff.isPromo && (item.basePrice * item.qty) > eff.lineTotal ? ` <span class="line-through text-slate-400">${fmtMoney(item.basePrice * item.qty)}</span>` : ''}</p>
               </div>
               <div class="flex items-center gap-1.5 shrink-0">
                 <button data-c-dec="${item.key}" class="w-7 h-7 rounded-lg bg-white border border-slate-200 font-bold">-</button>
