@@ -235,14 +235,26 @@
         return out.sort((a, b) => a.min - b.min);
       }
 
-      function wholesaleSummary(p) {
+      function wholesaleSummary(obj, fallback = null) {
         const parts = [];
-        const pq = Number(p.packQty) || 0;
-        const pp = Number(p.packPrice) || 0;
+        const pq = Number(obj && obj.packQty) || Number(fallback && fallback.packQty) || 0;
+        const pp = Number(obj && obj.packPrice) || Number(fallback && fallback.packPrice) || 0;
         if (pq > 1 && pp > 0) parts.push(`Promo ${pq}x${fmtMoney(pp)}`);
-        extractWholesaleTiers(p).forEach(t => {
+        const ownTiers = extractWholesaleTiers(obj);
+        const tiers = ownTiers.length > 0 ? ownTiers : extractWholesaleTiers(fallback);
+        tiers.forEach(t => {
           parts.push(`${t.max > 0 ? t.min + '-' + t.max : t.min + '+'}: ${fmtMoney(t.price)}`);
         });
+        // If parent product has no promo directly, check if its variants do
+        if (parts.length === 0 && !fallback && obj && Array.isArray(obj.variants) && obj.variants.length > 0) {
+          const vLabels = [];
+          obj.variants.forEach(v => {
+            const vl = wholesaleSummary(v);
+            if (vl && !vLabels.includes(vl)) vLabels.push(vl);
+          });
+          if (vLabels.length === 1) return vLabels[0];
+          if (vLabels.length > 1) return 'Promos según opción';
+        }
         return parts.join(' · ');
       }
 
@@ -462,6 +474,7 @@
               <div>
                 <p class="font-semibold text-sm text-slate-900">${escapeHtml(v.name)}</p>
                 <p class="text-xs text-slate-500">Disponibles: ${v.stock}</p>
+                ${(() => { const vs = wholesaleSummary(v, p); return vs ? `<p class="text-[11px] font-semibold text-purple-700 mt-0.5">${vs}</p>` : ''; })()}
               </div>
               <span class="font-bold text-emerald-700 text-sm">${fmtMoney(v.price || p.price)}</span>
             </button>
@@ -672,12 +685,30 @@
           return;
         }
         const items = cart.map(i => {
-          const price = getEffectivePrice(i);
-          return { productId: i.productId, variantId: i.variantId, name: i.name, qty: i.qty, price };
+          const eff = getItemPricing(i);
+          return { productId: i.productId, variantId: i.variantId, name: i.name, qty: i.qty, price: eff.unitPrice, lineTotal: eff.lineTotal };
+        });
+        let packGroupSavings = 0;
+        const seenPackGroupsWa = new Set();
+        cart.forEach(item => {
+          const pq = Number(item.packQty) || 0;
+          const pp = Number(item.packPrice) || 0;
+          if (!(pq > 1 && pp > 0)) return;
+          if (seenPackGroupsWa.has(item.productId)) return;
+          seenPackGroupsWa.add(item.productId);
+          const groupItems = cart.filter(c => c.productId === item.productId && Number(c.packQty) === pq && Number(c.packPrice) === pp);
+          if (groupItems.length < 2) return;
+          const totalGroupQty = groupItems.reduce((s, c) => s + (Number(c.qty) || 0), 0);
+          const alreadySinglePacks = groupItems.reduce((s, c) => s + Math.floor((Number(c.qty) || 0) / pq), 0);
+          const extraPacks = Math.floor(totalGroupQty / pq) - alreadySinglePacks;
+          if (extraPacks > 0) {
+            const avgBase = Number(groupItems[0].basePrice) || 0;
+            packGroupSavings += Math.max(0, extraPacks * ((avgBase * pq) - pp));
+          }
         });
         const deliv = getDeliveryInfo();
         const payMethod = document.getElementById('payment-method').value;
-        const subtotal = items.reduce((s, i) => s + i.price * i.qty, 0);
+        const subtotal = Math.max(0, items.reduce((s, i) => s + i.lineTotal, 0) - packGroupSavings);
         let discountAmt = 0;
         if (appliedAmbassador) {
           const normalSubtotal = getEligibleNormalSubtotal(appliedAmbassador);
@@ -713,8 +744,9 @@
           `Entrega: *${deliv.label}*`,
           `Pago: *${payMethod}*`,
           '--------------------------',
-          ...items.map(i => `• ${i.qty}x ${i.name} (${fmtMoney(i.price * i.qty)})`),
+          ...items.map(i => `• ${i.qty}x ${i.name} (${fmtMoney(i.lineTotal)})`),
           '--------------------------',
+          ...(packGroupSavings > 0 ? [`Promo combinada: -${fmtMoney(packGroupSavings)}`] : []),
           ...(appliedAmbassador && discountAmt > 0 ? [`Código *${appliedAmbassador.code}*: -${fmtMoney(discountAmt)}`] : []),
           `*TOTAL: ${fmtMoney(total)}*`,
           ...(deliv.method === 'region' ? ['*(Envío a región por pagar por el cliente)*'] : [])
